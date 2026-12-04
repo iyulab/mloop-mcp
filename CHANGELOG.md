@@ -6,6 +6,10 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
 
 ## [Unreleased]
 
+### Added
+
+- **`mloop_predict` takes `saveImages`** — a folder to write a copy of each picture into with what was found drawn on it (object detection: the boxes with labels and scores; image anomaly: a heat map with the farthest part outlined), as `mloop predict --save-images` does. The tool did not pass the option.
+
 ### Fixed
 
 - **`mloop_train` no longer stops a fit that uses no time budget** (text classification, sentence similarity, NER, question answering, object detection, image classification, forecasting, recommendation). Its wall-clock bound was computed from the `time` the call passed — `time` plus at least ten minutes — and those fits are not shortened by `time`: a 10-epoch text model given `time: 60` was stopped at eleven minutes and answered as timed out. The bound is now armed when the run announces the budget it searches within (the `main` phase with `timeLimitSec`, counted from then), and a run that announces none — every fit above, and a search before it starts — has only the idle bound (twenty minutes without output). A search sized from the data now has a bound too, from the budget it announced.

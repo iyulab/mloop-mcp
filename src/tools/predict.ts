@@ -22,13 +22,15 @@ export const predictSchema = z.object({
     .describe('Strategy for handling unknown categorical values in prediction data'),
   scoreThreshold: z.number().gt(0).max(1).optional()
     .describe('Object detection only: report boxes with at least this confidence (default 0.5). A detector trained by MLoop since the ranked metrics keeps every box down to 0.05, so 0.3 (then lower) shows what a not-yet-confident detector finds; an older model keeps only boxes of 0.5 and over'),
+  saveImages: z.string().optional()
+    .describe('Object detection and image anomaly only: also write a copy of each picture into this folder with what was found drawn on it — the boxes with their labels and scores, or a heat map of how far each part is from normal with the farthest part outlined. Another task refuses it'),
 });
 
 export type PredictParams = z.infer<typeof predictSchema>;
 
 export async function predict(params: PredictParams): Promise<{ content: Array<{ type: 'text'; text: string }>; isError?: boolean }> {
   try {
-    const { projectPath, dataFile, modelName, model, experimentId, output, log, unknownStrategy, includeFeatures, records, scoreThreshold } = params;
+    const { projectPath, dataFile, modelName, model, experimentId, output, log, unknownStrategy, includeFeatures, records, scoreThreshold, saveImages } = params;
 
     // dataFile is a positional argument
     const positional: string[] = [];
@@ -44,6 +46,7 @@ export async function predict(params: PredictParams): Promise<{ content: Array<{
     if (includeFeatures === false) cliParams['include-features'] = 'false';
     if (records) cliParams['records'] = records;
     if (scoreThreshold !== undefined) cliParams['score-threshold'] = scoreThreshold;
+    if (saveImages) cliParams['save-images'] = saveImages;
 
     // Structured propagation: without an explicit output file, request `--json` so the agent receives the
     // full prediction rows (predictedLabel, probabilities, conformal band, and the normalized `confidence`
