@@ -133,13 +133,25 @@ export async function executeMloop(
       ));
     });
 
-    proc.on('close', (code: number | null) => {
+    proc.on('close', (code: number | null, signal: NodeJS.Signals | null) => {
       clearTimers();
 
       if (killed) return; // Already rejected: timed out, idle or cancelled
       if (onStdoutLine && pending) onStdoutLine(pending.replace(/\r$/, ''));
 
-      const exitCode = code ?? 0;
+      // A process ended by a signal has no exit code: something outside stopped it (an out-of-memory killer, a `kill`,
+      // a container stopping) and what it printed is cut short. It is a failure, never an exit code of 0.
+      if (code === null) {
+        reject(new CliExecutionError(
+          `mloop was stopped by ${signal ?? 'a signal'} before it finished`,
+          -1,
+          stdout,
+          stderr
+        ));
+        return;
+      }
+
+      const exitCode = code;
       const result: ExecuteResult = { stdout, stderr, exitCode };
 
       if (exitCode !== 0) {

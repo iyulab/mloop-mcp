@@ -6,6 +6,10 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A `mloop` command stopped by a signal is a failure** (an out-of-memory killer, a `kill`, a container stopping). It ended with no exit code, which was read as 0: the tool answered success with whatever the command had printed before it was stopped — a cut JSON document from `list` or `predict`. The answer now says `mloop was stopped by SIGKILL before it finished`, with the output it did print.
+
 ## [0.19.0] - 2026-11-23
 
 ### Added

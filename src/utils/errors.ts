@@ -65,7 +65,8 @@ export function formatError(error: unknown): string {
       }
     }
 
-    const parts = [`CLI Error (exit code ${error.exitCode})`];
+    // No exit code (-1): mloop did not start, or a signal stopped it — the message says which.
+    const parts = [error.exitCode < 0 ? error.message : `CLI Error (exit code ${error.exitCode})`];
 
     if (error.stderr) {
       parts.push(`\nStderr: ${stripAnsi(error.stderr)}`);
