@@ -24,6 +24,11 @@ export interface ExecuteOptions {
   signal?: AbortSignal;
   /** Called with each complete line the command writes to stdout, as it arrives. */
   onStdoutLine?: (line: string) => void;
+  /**
+   * Receives, as the command starts, a function that sets its wall-clock bound from now on (replacing {@link timeout}) —
+   * for a bound the command's own output announces, such as the time budget `mloop train --json` says it searches within.
+   */
+  onDeadline?: (arm: (ms: number) => void) => void;
   /** Environment variables to pass */
   env?: Record<string, string>;
 }
@@ -67,7 +72,7 @@ export async function executeMloop(
   args: string[],
   options: ExecuteOptions = {}
 ): Promise<ExecuteResult> {
-  const { cwd, timeout = null, idleTimeout = DEFAULT_IDLE_TIMEOUT, onStdoutLine, env } = options;
+  const { cwd, timeout = null, idleTimeout = DEFAULT_IDLE_TIMEOUT, onStdoutLine, onDeadline, env } = options;
   const signal = options.signal ?? requestSignal.getStore();
 
   if (signal?.aborted) throw new CancelledError();
@@ -88,9 +93,13 @@ export async function executeMloop(
       reject(error);
     };
 
-    const timeoutId = timeout == null
-      ? undefined
-      : setTimeout(() => stop(new TimeoutError(`Command timed out after ${timeout}ms`, timeout)), timeout);
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const arm = (ms: number) => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => stop(new TimeoutError(`Command timed out after ${ms}ms`, ms)), ms);
+    };
+    if (timeout != null) arm(timeout);
+    onDeadline?.((ms) => { if (!killed) arm(ms); });
     let idleId: ReturnType<typeof setTimeout> | undefined;
     const touch = () => {
       if (idleTimeout === undefined) return;
