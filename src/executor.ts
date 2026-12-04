@@ -2,10 +2,11 @@
  * CLI subprocess executor for mloop commands
  */
 
-import { spawn, type ChildProcess } from 'child_process';
+import { execFile, spawn, type ChildProcess } from 'child_process';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { openSync, closeSync } from 'node:fs';
 import { CancelledError, CliExecutionError, TimeoutError } from './utils/errors.js';
+import { checkedCliVersion } from './package-info.js';
 
 export interface ExecuteOptions {
   /** Working directory for command execution */
@@ -164,17 +165,60 @@ export async function executeMloop(
       const result: ExecuteResult = { stdout, stderr, exitCode };
 
       if (exitCode !== 0) {
-        reject(new CliExecutionError(
+        void olderCliHint(stderr).then(hint => reject(new CliExecutionError(
           `mloop exited with code ${exitCode}`,
           exitCode,
           stdout,
-          stderr
-        ));
+          stderr,
+          hint
+        )));
       } else {
         resolve(result);
       }
     });
   });
+}
+
+/** The parse error System.CommandLine gives for an option or a command the CLI does not have. */
+const UNKNOWN_OPTION = /Unrecognized command or argument/;
+
+const installedVersions = new Map<string, Promise<string | null>>();
+
+/** The installed CLI's version (`mloop --version`), read once per CLI path; null when it cannot be read. */
+function installedCliVersion(): Promise<string | null> {
+  const path = getMloopPath();
+  let version = installedVersions.get(path);
+  if (version === undefined) {
+    version = new Promise(resolve => {
+      execFile(path, ['--version'], { timeout: 30_000, windowsHide: true }, (error, out) =>
+        resolve(error ? null : /\d+\.\d+\.\d+/.exec(out)?.[0] ?? null));
+    });
+    installedVersions.set(path, version);
+  }
+  return version;
+}
+
+/**
+ * When a command failed on an option it does not know and the installed CLI is older than the one this server's tools are
+ * checked against, what to do — the parse error alone sent callers to rewrite their arguments.
+ */
+async function olderCliHint(stderr: string): Promise<string | undefined> {
+  if (!UNKNOWN_OPTION.test(stderr)) return undefined;
+  const installed = await installedCliVersion();
+  if (installed === null || compareVersions(installed, checkedCliVersion) >= 0) return undefined;
+  return `The installed mloop is ${installed}; this server's tools are checked against ${checkedCliVersion} and pass options an older CLI ` +
+    `does not have. Update it: dotnet tool update -g mloop`;
+}
+
+/** Orders two `major.minor.patch` versions. */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return Math.sign(d);
+  }
+  return 0;
 }
 
 /**

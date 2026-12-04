@@ -9,6 +9,7 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
 ### Added
 
 - **`mloop_predict` takes `saveImages`** — a folder to write a copy of each picture into with what was found drawn on it (object detection: the boxes with labels and scores; image anomaly: a heat map with the farthest part outlined), as `mloop predict --save-images` does. The tool did not pass the option.
+- **A command that fails on an option the installed `mloop` does not know says the CLI is older than the one this server is checked against**, with the update command (`dotnet tool update -g mloop`). The parse error alone (`Unrecognized command or argument`) sent callers to rewrite their arguments. The version this release is checked against is in `package.json` (`mloop.cli`, 0.54.1).
 
 ### Fixed
 
