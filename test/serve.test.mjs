@@ -14,7 +14,8 @@ const dir = mkdtempSync(join(tmpdir(), 'mloop-mcp-serve-'));
 const fake = join(dir, 'mloop');
 writeFileSync(fake, `#!/usr/bin/env node
 const port = Number(process.argv[process.argv.indexOf('--port') + 1]);
-if (process.env.FAKE_MODE === 'fail') { console.error('No production model for default'); process.exit(1); }
+if (process.env.FAKE_MODE === 'usage') { console.error('--port takes a number from 0 to 65535, not 99999.\\n\\nDescription:\\n' + '  x\\n'.repeat(60)); process.exit(1); }
+if (process.env.FAKE_MODE === 'fail') { console.error('Starting\\nError: No production model for default\\nTip: Promote one'); process.exit(1); }
 setTimeout(() => require('http').createServer((q, s) => { s.end(q.url === '/health' ? 'ok' : ''); }).listen(port, '127.0.0.1'), 700);
 `);
 chmodSync(fake, 0o755);
@@ -51,9 +52,20 @@ test('a server that exits first is an error that carries its output', async () =
   try {
     const answer = await client.callTool({ name: 'mloop_serve', arguments: { projectPath: dir, port: 43999 } });
     assert.equal(answer.isError, true);
-    const { error, output } = JSON.parse(answer.content[0].text);
-    assert.match(error, /exited \(code 1\)/);
+    const { error, hint, output } = JSON.parse(answer.content[0].text);
+    assert.match(error, /exited \(code 1\) before answering .*: No production model for default$/);
+    assert.equal(hint, 'Promote one');
     assert.match(output, /No production model/);
+  } finally {
+    await client.close();
+  }
+});
+
+test('an option the server refuses is named in the error, above the usage text', async () => {
+  const client = await open({ FAKE_MODE: 'usage' });
+  try {
+    const answer = await client.callTool({ name: 'mloop_serve', arguments: { projectPath: dir, port: 99999 } });
+    assert.match(JSON.parse(answer.content[0].text).error, /: --port takes a number from 0 to 65535, not 99999\.$/);
   } finally {
     await client.close();
   }

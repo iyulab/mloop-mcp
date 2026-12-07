@@ -40,7 +40,10 @@ export async function serve(params: ServeParams): Promise<{ content: Array<{ typ
   while (Date.now() < deadline) {
     if (notStarted) return failure(startFailure(notStarted, projectPath));
     if (exited !== undefined) {
-      return failure(new CliExecutionError(`mloop serve exited (code ${exited}) before answering ${url}/health.`, -1, tail(logFile), ''));
+      const output = logged(logFile);
+      const { cause, tip } = reasonIn(output);
+      return failure(new CliExecutionError(
+        `mloop serve exited (code ${exited}) before answering ${url}/health${cause ? `: ${cause}` : '.'}`, -1, tail(output), '', tip));
     }
     try {
       const response = await fetch(`${url}/health`, { signal: AbortSignal.timeout(2_000) });
@@ -64,20 +67,29 @@ export async function serve(params: ServeParams): Promise<{ content: Array<{ typ
   }
 
   stopMloop(proc);
-  return failure(new CliExecutionError(`mloop serve did not answer ${url}/health within ${STARTUP_MS / 1000} s and was stopped.`, -1, tail(logFile), ''));
+  return failure(new CliExecutionError(`mloop serve did not answer ${url}/health within ${STARTUP_MS / 1000} s and was stopped.`, -1, tail(logged(logFile)), ''));
 }
 
 function failure(error: CliExecutionError): { content: Array<{ type: 'text'; text: string }>; isError: true } {
   return { content: [{ type: 'text', text: formatError(error) }], isError: true };
 }
 
-function tail(logFile: string): string {
+/** Why the command ended, as it wrote it: an `Error:` line and its `Tip:`, or the line above the usage text for an option it refused. */
+function reasonIn(output: string): { cause?: string; tip?: string } {
+  const lines = output.split(/\r?\n/).map(line => line.trim());
+  const after = (label: string) => lines.find(line => line.startsWith(label))?.slice(label.length).trim();
+  return { cause: after('Error:') ?? (lines.includes('Description:') ? lines[0] : undefined), tip: after('Tip:') };
+}
+
+function logged(logFile: string): string {
   try {
-    return stripAnsi(readFileSync(logFile, 'utf8')).trim().split('\n').slice(-20).join('\n');
+    return stripAnsi(readFileSync(logFile, 'utf8')).trim();
   } catch {
     return '';
   }
 }
+
+const tail = (output: string): string => output.split('\n').slice(-20).join('\n');
 
 export const serveTool = {
   name: 'mloop_serve',

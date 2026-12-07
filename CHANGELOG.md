@@ -21,6 +21,7 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
 ### Fixed
 
 - **The note that the installed `mloop` is older than these tools need reaches the caller.** A command run with `--json` answers an unknown option as JSON, and that answer replaced the note, so every tool lost it; it is now the answer's `hint`.
+- **A server that does not start says why in `error`**, with what to do in `hint` (a port in use or out of range, no host of that name). `mloop_serve` gave the exit code and left the reason in `output`.
 - **A project folder that does not exist is named, and a missing `mloop` says how to install it.** Both were `Failed to execute mloop: spawn mloop ENOENT`; from `mloop_serve` either one ended the MCP server.
 - **A command stopped by a signal sends the end of what it printed**, not every trial of the run so far, and never passes a document printed before the stop off as its answer.
 
