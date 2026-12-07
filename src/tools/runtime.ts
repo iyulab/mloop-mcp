@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { executeMloop } from '../executor.js';
 import { parseCliOutput } from '../utils/parser.js';
-import { formatError } from '../utils/errors.js';
+import { formatError, refusal } from '../utils/errors.js';
 
 export const runtimeSchema = z.object({
   projectPath: z.string().describe('Working directory (runtimes are kept per user, not per project)'),
@@ -18,7 +18,7 @@ export type RuntimeParams = z.infer<typeof runtimeSchema>;
 export async function runtime(params: RuntimeParams): Promise<{ content: Array<{ type: 'text'; text: string }>; isError?: boolean }> {
   const { projectPath, action, runtime: name } = params;
   if (action !== 'list' && !name) {
-    return { content: [{ type: 'text', text: `Name the runtime to ${action}: tf, torch or onnxruntime.` }], isError: true };
+    return refusal(`Name the runtime to ${action}: tf, torch or onnxruntime.`);
   }
 
   try {

@@ -6,8 +6,8 @@ import { z } from 'zod';
 import { readFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { startMloopDetached, stopMloop } from '../executor.js';
-import { stripAnsi } from '../utils/errors.js';
+import { startFailure, startMloopDetached, stopMloop } from '../executor.js';
+import { CliExecutionError, formatError, stripAnsi } from '../utils/errors.js';
 
 export const serveSchema = z.object({
   projectPath: z.string().describe('Path to MLoop project directory'),
@@ -31,23 +31,31 @@ export async function serve(params: ServeParams): Promise<{ content: Array<{ typ
   const logFile = join(tmpdir(), `mloop-serve-${port}-${Date.now()}.log`);
   const proc = startMloopDetached(args, projectPath, logFile);
   let exited: number | null | undefined;
+  let notStarted: Error | undefined;
   proc.on('exit', (code) => { exited = code; });
+  proc.on('error', (error) => { notStarted = error; });
 
   const url = `http://${host && host !== '0.0.0.0' && host !== '*' && host !== '+' ? host : '127.0.0.1'}:${port}`;
   const deadline = Date.now() + STARTUP_MS;
   while (Date.now() < deadline) {
+    if (notStarted) return failure(startFailure(notStarted, projectPath));
     if (exited !== undefined) {
-      return answer(`mloop serve exited (code ${exited}) before answering ${url}/health.\n${tail(logFile)}`, true);
+      return failure(new CliExecutionError(`mloop serve exited (code ${exited}) before answering ${url}/health.`, -1, tail(logFile), ''));
     }
     try {
       const response = await fetch(`${url}/health`, { signal: AbortSignal.timeout(2_000) });
       if (response.ok) {
-        return answer(JSON.stringify({
-          url,
-          pid: proc.pid,
-          log: logFile,
-          stop: process.platform === 'win32' ? `taskkill /pid ${proc.pid} /T /F` : `kill -- -${proc.pid}`,
-        }, null, 2), false);
+        return {
+          content: [{
+            type: 'text',
+            text: JSON.stringify({
+              url,
+              pid: proc.pid,
+              log: logFile,
+              stop: process.platform === 'win32' ? `taskkill /pid ${proc.pid} /T /F` : `kill -- -${proc.pid}`,
+            }, null, 2),
+          }],
+        };
       }
     } catch {
       // Not listening yet.
@@ -56,11 +64,11 @@ export async function serve(params: ServeParams): Promise<{ content: Array<{ typ
   }
 
   stopMloop(proc);
-  return answer(`mloop serve did not answer ${url}/health within ${STARTUP_MS / 1000} s and was stopped.\n${tail(logFile)}`, true);
+  return failure(new CliExecutionError(`mloop serve did not answer ${url}/health within ${STARTUP_MS / 1000} s and was stopped.`, -1, tail(logFile), ''));
 }
 
-function answer(text: string, isError: boolean): { content: Array<{ type: 'text'; text: string }>; isError?: boolean } {
-  return { content: [{ type: 'text', text }], ...(isError ? { isError } : {}) };
+function failure(error: CliExecutionError): { content: Array<{ type: 'text'; text: string }>; isError: true } {
+  return { content: [{ type: 'text', text: formatError(error) }], isError: true };
 }
 
 function tail(logFile: string): string {

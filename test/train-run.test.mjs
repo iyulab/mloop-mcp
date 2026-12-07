@@ -83,7 +83,7 @@ test('a failed run answers its own error events', async () => {
   try {
     const answer = await client.callTool({ name: 'mloop_train', arguments: { projectPath: dir, label: 'nope' } });
     assert.equal(answer.isError, true);
-    assert.equal(answer.content[0].text, "Label column 'nope' not found");
+    assert.deepEqual(JSON.parse(answer.content[0].text), { error: "Label column 'nope' not found" });
   } finally {
     await client.close();
   }

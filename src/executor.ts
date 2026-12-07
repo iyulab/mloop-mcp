@@ -4,7 +4,7 @@
 
 import { execFile, spawn, type ChildProcess } from 'child_process';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { openSync, closeSync } from 'node:fs';
+import { openSync, closeSync, statSync } from 'node:fs';
 import { CancelledError, CliExecutionError, TimeoutError } from './utils/errors.js';
 import { checkedCliVersion } from './package-info.js';
 
@@ -135,12 +135,7 @@ export async function executeMloop(
 
     proc.on('error', (error: Error) => {
       clearTimers();
-      reject(new CliExecutionError(
-        `Failed to execute mloop: ${error.message}`,
-        -1,
-        stdout,
-        stderr
-      ));
+      reject(startFailure(error, cwd));
     });
 
     proc.on('close', (code: number | null, signal: NodeJS.Signals | null) => {
@@ -219,6 +214,22 @@ export function compareVersions(a: string, b: string): number {
     if (d !== 0) return Math.sign(d);
   }
   return 0;
+}
+
+/**
+ * Why mloop did not start. Node gives the same `spawn mloop ENOENT` for a folder that is not there and for a missing mloop; the caller
+ * has something different to do about each.
+ */
+export function startFailure(error: Error, cwd: string | undefined): CliExecutionError {
+  if (cwd !== undefined && !statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) {
+    return new CliExecutionError(`There is no folder '${cwd}'.`, -1, '', '',
+      'Give the path of an existing folder, best as an absolute path: a relative one starts where this server was started.');
+  }
+  if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+    return new CliExecutionError(`The mloop command was not found ('${getMloopPath()}').`, -1, '', '',
+      'Install it (dotnet tool install -g mloop), or set MLOOP_PATH in this server\'s environment to the mloop executable.');
+  }
+  return new CliExecutionError(`mloop could not be started: ${error.message}`, -1, '', '');
 }
 
 /**

@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { ServerContext } from '@modelcontextprotocol/server';
 import { executeMloop, buildArgsWithPositional, buildArgs } from '../executor.js';
 import { runTraining } from '../training-run.js';
-import { formatError } from '../utils/errors.js';
+import { stepError } from '../utils/errors.js';
 
 export const autoTrainSchema = z.object({
   projectPath: z.string().describe('Project directory path'),
@@ -68,7 +68,7 @@ export async function autoTrain(params: AutoTrainParams, ctx?: ServerContext): P
           success: false,
           summary: 'Auto-train failed',
           steps_completed: steps,
-          error: formatError(error),
+          ...stepError(error),
         }, null, 2),
       }],
       isError: true,

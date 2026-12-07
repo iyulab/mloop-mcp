@@ -9,7 +9,9 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
 ### Breaking for readers
 
 - **An argument a tool does not have is refused.** It was dropped in silence, so a misspelt `time` or `noPromote` ran another command than the one asked for. Send the names `tools/list` gives.
-- **An error the CLI did not write as JSON is now JSON** (a command stopped by a signal, a timeout, a cancelled call, an `mloop` that does not start): read `error`, `hint` and `output` where the text was `… Stderr: … Stdout: …`. `isError` is as before.
+- **Every error of a tool is now JSON**: a failed `mloop_train` or `mloop_serve`, a call refused before a command runs, and a command that was stopped, timed out, was cancelled or did not start. Read `error`, `hint` and `output` where the text was the message alone or `… Stderr: … Stdout: …`. `isError` is as before.
+- **`error` of a failed `mloop_auto_train` or `mloop_quick_start` is the message**, with `hint` and `output` beside it; it was a JSON document written as text. Read it as it is, without parsing it again.
+- **`mloop_project_overview` fails when `status` or `list` fails** (`isError`, with the reason). It answered `success: true` with the error inside `status` and `experiments`. Check `isError`.
 
 ### Added
 
@@ -19,6 +21,7 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
 ### Fixed
 
 - **The note that the installed `mloop` is older than these tools need reaches the caller.** A command run with `--json` answers an unknown option as JSON, and that answer replaced the note, so every tool lost it; it is now the answer's `hint`.
+- **A project folder that does not exist is named, and a missing `mloop` says how to install it.** Both were `Failed to execute mloop: spawn mloop ENOENT`; from `mloop_serve` either one ended the MCP server.
 - **A command stopped by a signal sends the end of what it printed**, not every trial of the run so far, and never passes a document printed before the stop off as its answer.
 
 ## [0.20.0] - 2026-12-07

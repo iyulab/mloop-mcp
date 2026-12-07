@@ -51,7 +51,9 @@ test('a server that exits first is an error that carries its output', async () =
   try {
     const answer = await client.callTool({ name: 'mloop_serve', arguments: { projectPath: dir, port: 43999 } });
     assert.equal(answer.isError, true);
-    assert.match(answer.content[0].text, /exited \(code 1\)[\s\S]*No production model/);
+    const { error, output } = JSON.parse(answer.content[0].text);
+    assert.match(error, /exited \(code 1\)/);
+    assert.match(output, /No production model/);
   } finally {
     await client.close();
   }

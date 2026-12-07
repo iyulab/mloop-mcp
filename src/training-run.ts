@@ -6,7 +6,7 @@
 import type { ServerContext } from '@modelcontextprotocol/server';
 import { executeMloop } from './executor.js';
 import { read } from './cli-fields.js';
-import { CliExecutionError, formatError } from './utils/errors.js';
+import { CliExecutionError } from './utils/errors.js';
 
 /** One line of `mloop train --json`: phase · trial · warning · result · promotion · analysis · script · error. */
 interface TrainEvent {
@@ -132,9 +132,9 @@ export async function runTraining(
       const reasons = error.stdout.split('\n').map(parse)
         .filter((e): e is TrainEvent => read(e, 'train', 'event') === 'error')
         .map(e => String(read(e, 'train#error', 'message') ?? ''));
-      if (reasons.length > 0) throw new Error(reasons.join('\n'));
+      if (reasons.length > 0) throw new Error(reasons.join('\n'), { cause: error });
     }
-    throw new Error(formatError(error));
+    throw error;
   }
   return { result, promotion, analysis, script, warnings };
 }

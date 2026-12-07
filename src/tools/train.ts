@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import type { ServerContext } from '@modelcontextprotocol/server';
 import { buildArgsWithPositional } from '../executor.js';
+import { formatError } from '../utils/errors.js';
 import { runTraining } from '../training-run.js';
 import { taskSchema } from '../tasks.js';
 
@@ -104,7 +105,7 @@ export async function train(params: TrainParams, ctx?: ServerContext): Promise<{
     return {
       content: [{
         type: 'text',
-        text: error instanceof Error ? error.message : String(error),
+        text: formatError(error),
       }],
       isError: true,
     };

@@ -8,7 +8,7 @@ import type { ServerContext } from '@modelcontextprotocol/server';
 import { executeMloop, buildArgsWithPositional } from '../executor.js';
 import { runTraining } from '../training-run.js';
 import { read } from '../cli-fields.js';
-import { formatError } from '../utils/errors.js';
+import { stepError } from '../utils/errors.js';
 import { taskSchema } from '../tasks.js';
 
 export const quickStartSchema = z.object({
@@ -64,7 +64,7 @@ export async function quickStart(params: QuickStartParams, ctx?: ServerContext):
           success: false,
           summary: 'Quick start failed',
           steps_completed: steps,
-          error: formatError(error),
+          ...stepError(error),
         }, null, 2),
       }],
       isError: true,

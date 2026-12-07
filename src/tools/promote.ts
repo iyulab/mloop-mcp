@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { executeMloop } from '../executor.js';
 import { parseCliOutput } from '../utils/parser.js';
-import { formatError } from '../utils/errors.js';
+import { formatError, refusal } from '../utils/errors.js';
 
 export const promoteSchema = z.object({
   projectPath: z.string().describe('Path to MLoop project directory'),
@@ -28,10 +28,7 @@ export async function promote(params: PromoteParams): Promise<{ content: Array<{
     // The history changes nothing and takes no selector.
     if (history) {
       if (experimentId || latest || best || force) {
-        return {
-          content: [{ type: 'text', text: 'history lists the promotions and changes nothing: it takes no experimentId, latest, best or force.' }],
-          isError: true,
-        };
+        return refusal('history lists the promotions and changes nothing: it takes no experimentId, latest, best or force.');
       }
       const args = ['promote', '--history', '--json'];
       if (modelName) args.push('--name', modelName);
@@ -42,15 +39,7 @@ export async function promote(params: PromoteParams): Promise<{ content: Array<{
     // Mirror the CLI's selector contract client-side so the agent gets an immediate, clear error.
     const selectors = (experimentId ? 1 : 0) + (latest ? 1 : 0) + (best ? 1 : 0);
     if (selectors !== 1) {
-      return {
-        content: [{
-          type: 'text',
-          text: selectors === 0
-            ? 'Specify exactly one of: experimentId, latest, or best.'
-            : 'Use only one of: experimentId, latest, best.',
-        }],
-        isError: true,
-      };
+      return refusal(selectors === 0 ? 'Specify exactly one of: experimentId, latest, or best.' : 'Use only one of: experimentId, latest, best.');
     }
 
     const args: string[] = ['promote'];

@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { executeMloop, buildArgsWithPositional } from '../executor.js';
 import { parseCliOutput } from '../utils/parser.js';
-import { formatError } from '../utils/errors.js';
+import { formatError, refusal } from '../utils/errors.js';
 
 export const feedbackSchema = z.object({
   projectPath: z.string().describe('Path to MLoop project directory'),
@@ -79,10 +79,8 @@ export function addRefusal(params: FeedbackParams): string | undefined {
 
 export async function feedback(params: FeedbackParams): Promise<{ content: Array<{ type: 'text'; text: string }>; isError?: boolean }> {
   try {
-    const refusal = addRefusal(params);
-    if (refusal) {
-      return { content: [{ type: 'text', text: refusal }], isError: true };
-    }
+    const refused = addRefusal(params);
+    if (refused) return refusal(refused);
 
     const result = await executeMloop(feedbackArgs(params), { cwd: params.projectPath });
     const output = parseCliOutput(result.stdout);

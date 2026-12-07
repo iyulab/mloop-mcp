@@ -20,10 +20,8 @@ export async function projectOverview(params: ProjectOverviewParams): Promise<{ 
 
     // Run status and list in parallel
     const [statusResult, listResult] = await Promise.all([
-      executeMloop(['status', '--json'], { cwd: params.projectPath })
-        .catch(e => ({ stdout: formatError(e), stderr: '', exitCode: 1 })),
-      executeMloop(buildArgs('list', { ...nameOpts, json: true }), { cwd: params.projectPath })
-        .catch(e => ({ stdout: formatError(e), stderr: '', exitCode: 1 })),
+      executeMloop(['status', '--json'], { cwd: params.projectPath }),
+      executeMloop(buildArgs('list', { ...nameOpts, json: true }), { cwd: params.projectPath }),
     ]);
 
     return {

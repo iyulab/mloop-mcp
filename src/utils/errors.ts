@@ -55,10 +55,10 @@ const OUTPUT_TAIL = 2000;
 const tail = (text: string): string => (text.length <= OUTPUT_TAIL ? text : `… ${text.slice(-OUTPUT_TAIL)}`);
 
 /** The one JSON document in `text`, or undefined. */
-function jsonDocument(text: string): unknown {
+function jsonDocument(text: string): object | undefined {
   if (!text.startsWith('{') && !text.startsWith('[')) return undefined;
   try {
-    return JSON.parse(text);
+    return JSON.parse(text) as object;
   } catch {
     return undefined;
   }
@@ -70,22 +70,43 @@ function jsonDocument(text: string): unknown {
  * repeats it for a person. Any other failure is `{ error, hint?, output? }`.
  */
 export function formatError(error: unknown): string {
+  return JSON.stringify(errorAnswer(error));
+}
+
+/**
+ * The error of one step, for the answer of a tool that runs several: `error` is always the reason as text, also when the command
+ * answered with a document of its own (`info` and `validate` list theirs under `errors`).
+ */
+export function stepError(error: unknown): { error: string; hint?: string; output?: string } {
+  const { error: reason, errors, hint, output } = errorAnswer(error) as { error?: unknown; errors?: unknown; hint?: string; output?: string };
+  const said = typeof reason === 'string' ? reason : Array.isArray(errors) ? errors.map(String).join('\n') : '';
+  return {
+    error: said || (error instanceof Error ? error.message : String(error)),
+    ...(hint && { hint }),
+    ...(output && { output }),
+  };
+}
+
+function errorAnswer(error: unknown): object {
   if (error instanceof CliExecutionError) {
     const stdout = stripAnsi(error.stdout).trim();
     const stderr = stripAnsi(error.stderr).trim();
     // No exit code (-1): mloop did not start, or a signal stopped it — what it printed is no answer, however complete it looks.
     const answer = error.exitCode < 0 ? undefined : jsonDocument(stdout);
-    if (answer !== undefined) {
-      return error.hint && !Array.isArray(answer) ? JSON.stringify({ ...(answer as object), hint: error.hint }) : stdout;
-    }
+    if (answer !== undefined) return error.hint && !Array.isArray(answer) ? { ...answer, hint: error.hint } : answer;
     const output = [stderr, stdout].filter(Boolean).map(tail).join('\n');
-    return JSON.stringify({
+    return {
       error: error.message,
       ...(error.hint && { hint: error.hint }),
       ...(output && { output }),
-    });
+    };
   }
 
   const message = error instanceof Error ? error.message : String(error);
-  return JSON.stringify({ error: error instanceof TimeoutError ? `Timeout: ${message}` : message });
+  return { error: error instanceof TimeoutError ? `Timeout: ${message}` : message };
+}
+
+/** A call refused before any command runs, in the form every other error has. */
+export function refusal(message: string): { content: Array<{ type: 'text'; text: string }>; isError: true } {
+  return { content: [{ type: 'text', text: formatError(new Error(message)) }], isError: true };
 }
