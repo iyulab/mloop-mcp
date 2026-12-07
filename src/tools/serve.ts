@@ -27,6 +27,14 @@ export async function serve(params: ServeParams): Promise<{ content: Array<{ typ
   const args: string[] = ['serve', '--port', String(port)];
   if (host) args.push('--host', host);
 
+  const url = `http://${host && host !== '0.0.0.0' && host !== '*' && host !== '+' ? host : '127.0.0.1'}:${port}`;
+
+  // A server already there would answer /health for the one started below, which cannot take the port and exits.
+  if (await healthy(url)) {
+    return failure(new CliExecutionError(`A server already answers at ${url}; no other was started.`, -1, '', '',
+      'Use it if it serves this project, stop it, or give another port.'));
+  }
+
   // The server outlives this call: it runs detached, its output in a log file the answer names.
   const logFile = join(tmpdir(), `mloop-serve-${port}-${Date.now()}.log`);
   const proc = startMloopDetached(args, projectPath, logFile);
@@ -35,7 +43,6 @@ export async function serve(params: ServeParams): Promise<{ content: Array<{ typ
   proc.on('exit', (code) => { exited = code; });
   proc.on('error', (error) => { notStarted = error; });
 
-  const url = `http://${host && host !== '0.0.0.0' && host !== '*' && host !== '+' ? host : '127.0.0.1'}:${port}`;
   const deadline = Date.now() + STARTUP_MS;
   while (Date.now() < deadline) {
     if (notStarted) return failure(startFailure(notStarted, projectPath));
@@ -45,29 +52,32 @@ export async function serve(params: ServeParams): Promise<{ content: Array<{ typ
       return failure(new CliExecutionError(
         `mloop serve exited (code ${exited}) before answering ${url}/health${cause ? `: ${cause}` : '.'}`, -1, tail(output), '', tip));
     }
-    try {
-      const response = await fetch(`${url}/health`, { signal: AbortSignal.timeout(2_000) });
-      if (response.ok) {
-        return {
-          content: [{
-            type: 'text',
-            text: JSON.stringify({
-              url,
-              pid: proc.pid,
-              log: logFile,
-              stop: process.platform === 'win32' ? `taskkill /pid ${proc.pid} /T /F` : `kill -- -${proc.pid}`,
-            }, null, 2),
-          }],
-        };
-      }
-    } catch {
-      // Not listening yet.
+    if (await healthy(url)) {
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            url,
+            pid: proc.pid,
+            log: logFile,
+            stop: process.platform === 'win32' ? `taskkill /pid ${proc.pid} /T /F` : `kill -- -${proc.pid}`,
+          }, null, 2),
+        }],
+      };
     }
     await new Promise(resolve => setTimeout(resolve, 500));
   }
 
   stopMloop(proc);
   return failure(new CliExecutionError(`mloop serve did not answer ${url}/health within ${STARTUP_MS / 1000} s and was stopped.`, -1, tail(logged(logFile)), ''));
+}
+
+async function healthy(url: string): Promise<boolean> {
+  try {
+    return (await fetch(`${url}/health`, { signal: AbortSignal.timeout(2_000) })).ok;
+  } catch {
+    return false; // Not listening.
+  }
 }
 
 function failure(error: CliExecutionError): { content: Array<{ type: 'text'; text: string }>; isError: true } {

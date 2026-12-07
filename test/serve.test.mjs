@@ -42,6 +42,14 @@ test('returns once /health answers, and the server outlives the call', async () 
     assert.equal(started.url, `http://127.0.0.1:${port}`);
     await client.close();
     assert.equal((await fetch(`${started.url}/health`)).ok, true, 'still serving after the MCP server closed');
+    const second = await open({});
+    try {
+      const taken = await second.callTool({ name: 'mloop_serve', arguments: { projectPath: dir, port } });
+      assert.equal(taken.isError, true, 'the server already there is not the one asked for');
+      assert.match(JSON.parse(taken.content[0].text).error, /already answers at/);
+    } finally {
+      await second.close();
+    }
   } finally {
     if (pid) process.kill(-pid, 'SIGTERM');
   }
