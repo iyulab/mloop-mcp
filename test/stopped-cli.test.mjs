@@ -24,7 +24,7 @@ test('a CLI killed by a signal is a failure naming the signal, not a success wit
     await assert.rejects(executeMloop(['list', '--json']), (error) => {
       assert.ok(error instanceof CliExecutionError);
       assert.match(error.message, /stopped by SIGKILL/);
-      assert.match(formatError(error), /^mloop was stopped by SIGKILL/);
+      assert.match(JSON.parse(formatError(error)).error, /^mloop was stopped by SIGKILL/);
       return true;
     });
   } finally {

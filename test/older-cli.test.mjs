@@ -11,11 +11,12 @@ import { executeMloop, compareVersions } from '../build/executor.js';
 import { formatError } from '../build/utils/errors.js';
 import { checkedCliVersion } from '../build/package-info.js';
 
-function cli(version, stderr) {
+function cli(version, stderr, stdout = '') {
   const dir = mkdtempSync(join(tmpdir(), 'mloop-mcp-older-'));
   const fake = join(dir, 'mloop');
   writeFileSync(fake, `#!/usr/bin/env node
 if (process.argv[2] === '--version') { console.log(${JSON.stringify(version + '+abc123')}); process.exit(0); }
+process.stdout.write(${JSON.stringify(stdout)});
 process.stderr.write(${JSON.stringify(stderr)});
 process.exit(1);
 `);
@@ -40,6 +41,13 @@ test('an older CLI that does not know an option is named, with the update comman
   assert.match(text, new RegExp(`installed mloop is 0\\.38\\.0; this server's tools are checked against ${checkedCliVersion.replaceAll('.', '\\.')}`));
   assert.match(text, /dotnet tool update -g mloop/);
   assert.match(text, /Unrecognized command or argument/);
+});
+
+test('the note is kept beside the JSON the CLI answers the parse error with', async () => {
+  const parseError = "Unrecognized command or argument '--portable'.";
+  const answer = JSON.parse(await failure(cli('0.38.0', parseError + '\n', JSON.stringify({ error: parseError }))));
+  assert.equal(answer.error, parseError);
+  assert.match(answer.hint, /installed mloop is 0\.38\.0.*dotnet tool update -g mloop/);
 });
 
 test('a CLI as new as the checked one gets no such line', async () => {

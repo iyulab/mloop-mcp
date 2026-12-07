@@ -47,6 +47,7 @@ export const TOOL_HINTS: Readonly<Record<string, ToolHints>> = {
   mloop_embed: READS,
   mloop_explain: READS,
   mloop_project_overview: READS,
+  mloop_update_check: hints(true, false, true, true), // asks nuget.org or the release page; installs nothing
   mloop_token: READS, // issues a signed token; nothing is stored
 
   // Adds

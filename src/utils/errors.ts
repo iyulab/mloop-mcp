@@ -50,44 +50,42 @@ export class CancelledError extends Error {
   }
 }
 
+/** The end of a long output: where a command stopped is in its last lines, and an agent pays for every line it is sent. */
+const OUTPUT_TAIL = 2000;
+const tail = (text: string): string => (text.length <= OUTPUT_TAIL ? text : `… ${text.slice(-OUTPUT_TAIL)}`);
+
+/** The one JSON document in `text`, or undefined. */
+function jsonDocument(text: string): unknown {
+  if (!text.startsWith('{') && !text.startsWith('[')) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
 /**
- * Format error for MCP response
+ * The error as the caller reads it: one JSON document. A command asked for --json that fails with a structured answer
+ * (validate's errors, a refused promotion) says so on stdout, and that answer is passed on; the console text on stderr
+ * repeats it for a person. Any other failure is `{ error, hint?, output? }`.
  */
 export function formatError(error: unknown): string {
   if (error instanceof CliExecutionError) {
-    // A command asked for --json that fails with a structured answer (validate's errors, a refused promotion) says
-    // so on stdout as JSON; that answer is the result, the console text on stderr repeats it for a person.
-    const answer = stripAnsi(error.stdout).trim();
-    if (answer.startsWith('{') || answer.startsWith('[')) {
-      try {
-        JSON.parse(answer);
-        return answer;
-      } catch {
-        // Not one JSON document — fall through to the full report.
-      }
+    const stdout = stripAnsi(error.stdout).trim();
+    const stderr = stripAnsi(error.stderr).trim();
+    // No exit code (-1): mloop did not start, or a signal stopped it — what it printed is no answer, however complete it looks.
+    const answer = error.exitCode < 0 ? undefined : jsonDocument(stdout);
+    if (answer !== undefined) {
+      return error.hint && !Array.isArray(answer) ? JSON.stringify({ ...(answer as object), hint: error.hint }) : stdout;
     }
-
-    // No exit code (-1): mloop did not start, or a signal stopped it — the message says which.
-    const parts = [error.exitCode < 0 ? error.message : `CLI Error (exit code ${error.exitCode})`];
-    if (error.hint) parts.push(`\n${error.hint}`);
-
-    if (error.stderr) {
-      parts.push(`\nStderr: ${stripAnsi(error.stderr)}`);
-    }
-    if (error.stdout) {
-      parts.push(`\nStdout: ${stripAnsi(error.stdout)}`);
-    }
-
-    return parts.join('');
+    const output = [stderr, stdout].filter(Boolean).map(tail).join('\n');
+    return JSON.stringify({
+      error: error.message,
+      ...(error.hint && { hint: error.hint }),
+      ...(output && { output }),
+    });
   }
 
-  if (error instanceof TimeoutError) {
-    return `Timeout: ${error.message}`;
-  }
-
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return String(error);
+  const message = error instanceof Error ? error.message : String(error);
+  return JSON.stringify({ error: error instanceof TimeoutError ? `Timeout: ${message}` : message });
 }

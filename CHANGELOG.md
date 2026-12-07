@@ -6,6 +6,21 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
 
 ## [Unreleased]
 
+### Breaking for readers
+
+- **An argument a tool does not have is refused.** It was dropped in silence, so a misspelt `time` or `noPromote` ran another command than the one asked for. Send the names `tools/list` gives.
+- **An error the CLI did not write as JSON is now JSON** (a command stopped by a signal, a timeout, a cancelled call, an `mloop` that does not start): read `error`, `hint` and `output` where the text was `… Stderr: … Stdout: …`. `isError` is as before.
+
+### Added
+
+- **`mloop_update_check`**: the installed and the latest `mloop`, how this copy was installed and the command that updates it (`mloop update --check --json`, MLoop 0.56.0). It installs nothing.
+- **The tools are checked against MLoop 0.56.0.**
+
+### Fixed
+
+- **The note that the installed `mloop` is older than these tools need reaches the caller.** A command run with `--json` answers an unknown option as JSON, and that answer replaced the note, so every tool lost it; it is now the answer's `hint`.
+- **A command stopped by a signal sends the end of what it printed**, not every trial of the run so far, and never passes a document printed before the stop off as its answer.
+
 ## [0.20.0] - 2026-12-07
 
 ### Added

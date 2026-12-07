@@ -19,6 +19,7 @@ export { serveTool, serve, serveSchema, type ServeParams } from './serve.js';
 
 // New basic tools
 export { initTool, init, initSchema, type InitParams } from './init.js';
+export { updateCheckTool, updateCheck, updateCheckSchema, type UpdateCheckParams } from './update-check.js';
 export { validateTool, validate, validateSchema, type ValidateParams } from './validate.js';
 export { prepTool, prep, prepSchema, type PrepParams } from './prep.js';
 export { logsTool, logs, logsSchema, type LogsParams } from './logs.js';

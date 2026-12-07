@@ -107,12 +107,13 @@ plugins:
 | `mloop_logs` | View a model's prediction logs |
 | `mloop_feedback` | Add the actual value for a logged prediction (source, optional weight) — or for many at once from a table (`file`) — list feedback, or read its metrics |
 | `mloop_sample` | Create a sampled dataset from a CSV file, or a retraining dataset from logged predictions and feedback |
+| `mloop_update_check` | Whether a newer `mloop` is published: installed and latest version, how this copy was installed and the command that updates it; installs nothing (mloop >= 0.56) |
 | `mloop_trigger` | Check whether retraining is due, as JSON: one result per condition |
 
 Every tool declares the MCP safety hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) in `tools/list`, so a
 client can apply an approval policy without reading tool names: the reading tools (`mloop_list`, `mloop_status`, `mloop_info`,
 `mloop_analyze`, `mloop_compare`, `mloop_evaluate`, `mloop_validate`, `mloop_logs`, `mloop_trigger`, `mloop_drift`, `mloop_embed`,
-`mloop_project_overview`, `mloop_token`, `mloop_explain`) change nothing; the others write, and `destructiveHint: true` marks the ones that can overwrite a
+`mloop_project_overview`, `mloop_token`, `mloop_explain`, `mloop_update_check`) change nothing; the others write, and `destructiveHint: true` marks the ones that can overwrite a
 file at a path you name or delete a setting, a threshold, an installed encoder or runtime. The table is `src/tool-hints.ts`.
 
 Two `mloop` options are left out on purpose, because each deletes data an agent cannot get back: `mloop logs prune` (drops the
@@ -153,7 +154,16 @@ the call is cancelled or the command writes nothing for 20 minutes. `mloop_serve
 Tools answer the CLI's own JSON (`--json`) wherever the command has it — `mloop_list`, `mloop_compare`,
 `mloop_info`, `mloop_status`, `mloop_validate`, `mloop_logs` and the rest — so an agent reads fields rather than
 console tables. A command that fails with a structured answer (an invalid `mloop.yaml`, say) returns that JSON
-as the error.
+as the error; any other failure is `{"error": …}` with `hint` (what to do, when the server knows) and `output` (the end of what
+the command printed). An argument a tool does not have is refused by name, never ignored.
+
+When the installed `mloop` is older than the one this server's tools are checked against (`mloop.cli` in `package.json`) and does
+not know an option, `hint` names both versions and the update command; the calls it can serve go on working.
+
+What a program can rely on between versions — fields keep their name, type and meaning, and one that has to change is listed
+under *Breaking for readers* in the release notes — is stated for the CLI in
+[Using MLoop from AI agents](https://github.com/iyulab/MLoop/blob/main/docs/AI-AGENTS.md#what-a-program-can-rely-on) and holds for
+these tools, their names and their arguments too; their own list is in this package's `CHANGELOG.md`.
 
 ### Run predictions
 

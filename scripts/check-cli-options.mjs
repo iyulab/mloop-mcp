@@ -113,8 +113,10 @@ function help(path) {
     }
     const options = new Set([...text.matchAll(/(?:^|[\s,])(--[a-z][a-z0-9-]*)/gm)].map(m => m[1]));
     const subcommands = new Set();
-    const section = text.split(/\n(?=\S)/).find(s => /^Commands:/.test(s)) ?? '';
-    for (const m of section.matchAll(/^\s{2}(\S+)/gm)) subcommands.add(m[1].split(/[\s,]/)[0]);
+    // `Commands:`, or the groups `mloop --help` lists them in ("Train and judge:") — every titled section that is not one of the others.
+    for (const section of text.split(/\n(?=\S)/))
+      if (/^[A-Z][^\n]*:\r?\n/.test(section) && !/^(Description|Usage|Arguments|Options|Examples?):/.test(section))
+        for (const m of section.matchAll(/^\s{2}(\S+)/gm)) subcommands.add(m[1].split(/[\s,]/)[0]);
     helpCache.set(key, { options, subcommands, positional: /^Arguments:/m.test(text), text });
   }
   return helpCache.get(key);
@@ -212,7 +214,6 @@ const notExposed = [
   { command: 'preprocess', why: 'runs the project\'s own compiled scripts — code the person chose to run, not a data step' },
   { command: 'logs prune', why: 'deletes logs and feedback by age; `mloop serve` runs it daily, and a delete is the person\'s call' },
   { command: 'new hook', why: 'writes a script into the project to be compiled and run — authoring code, not operating the project' },
-  { command: 'update', why: 'replaces the running CLI binary — never from inside a tool call' },
 ];
 
 /**

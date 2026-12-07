@@ -19,6 +19,24 @@ process.stdout.write('{}');
 `);
 chmodSync(fake, 0o755);
 
+test('an argument the tool does not have is refused by name, and mloop does not run', async () => {
+  const client = new Client({ name: 'args-test', version: '0.0.0' });
+  await client.connect(new StdioClientTransport({
+    command: process.execPath,
+    args: [fileURLToPath(new URL('../build/index.js', import.meta.url))],
+    env: { ...process.env, MLOOP_PATH: fake },
+  }));
+  try {
+    const answer = await client.callTool({ name: 'mloop_train', arguments: { projectPath: dir, noPromot: true } });
+    assert.ok(answer.isError);
+    assert.match(answer.content[0].text, /noPromot/);
+    assert.equal(existsSync(record), false);
+    for (const tool of (await client.listTools()).tools) assert.equal(tool.inputSchema.additionalProperties, false, tool.name);
+  } finally {
+    await client.close();
+  }
+});
+
 test('arguments are passed as given, never through a shell', async () => {
   const marker = join(dir, 'ran');
   const hostile = [`a"; touch ${marker}; echo "b`, `$(touch ${marker})`, '`touch x`', "it's  two  spaces", 'semi;colon'];

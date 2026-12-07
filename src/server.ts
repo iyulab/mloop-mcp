@@ -39,6 +39,7 @@ import {
   quickStartTool, quickStartSchema,
   autoTrainTool, autoTrainSchema,
   projectOverviewTool, projectOverviewSchema,
+  updateCheckTool, updateCheckSchema,
 } from './tools/index.js';
 import { packageVersion } from './package-info.js';
 import { withRequestSignal } from './executor.js';
@@ -91,6 +92,7 @@ const tools: ReadonlyArray<readonly [ToolDefinition, z.ZodObject]> = [
   [quickStartTool, quickStartSchema],
   [autoTrainTool, autoTrainSchema],
   [projectOverviewTool, projectOverviewSchema],
+  [updateCheckTool, updateCheckSchema],
 ];
 
 /**
@@ -105,7 +107,9 @@ export function createServer(): McpServer {
   for (const [tool, schema] of tools) {
     server.registerTool(
       tool.name,
-      { description: tool.description, inputSchema: schema, annotations: hintsFor(tool.name) },
+      // Strict: an argument the tool does not have is refused by name. Dropped in silence, a misspelt `time` or `noPromote` ran another
+      // command than the one the caller asked for.
+      { description: tool.description, inputSchema: schema.strict(), annotations: hintsFor(tool.name) },
       async (params, ctx) => withRequestSignal(ctx.mcpReq.signal, () => tool.handler(params, ctx))
     );
   }
