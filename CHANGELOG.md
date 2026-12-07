@@ -6,6 +6,19 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
 
 ## [Unreleased]
 
+### Added
+
+- **`mloop_train` takes `allowUnreadText`** (`mloop train --allow-unread-text`, MLoop 0.55.0), which trains a text task on text its pretrained model cannot read. MLoop 0.55.0 refuses such a run before it starts.
+- **The tools are checked against MLoop 0.55.0.**
+- **`mloop_predict` takes `saveImages`** — a folder to write a copy of each picture into with what was found drawn on it (object detection: the boxes with labels and scores; image anomaly: a heat map with the farthest part outlined), as `mloop predict --save-images` does. The tool did not pass the option.
+- **A command that fails on an option the installed `mloop` does not know says the CLI is older than the one this server is checked against**, with the update command (`dotnet tool update -g mloop`). The parse error alone (`Unrecognized command or argument`) sent callers to rewrite their arguments. The version this release is checked against is in `package.json` (`mloop.cli`, 0.55.0).
+- **CI checks the tools against that CLI**: it installs exactly `mloop.cli` and runs `check:cli` (every option a tool passes is one the CLI has) and `check:output` (every field the code reads is in what it prints, after one short training run). Both ran only by hand before.
+
+### Fixed
+
+- **`mloop_train` no longer stops a fit that uses no time budget** (text classification, sentence similarity, NER, question answering, object detection, image classification, forecasting, recommendation). Its wall-clock bound was computed from the `time` the call passed — `time` plus at least ten minutes — and those fits are not shortened by `time`: a 10-epoch text model given `time: 60` was stopped at eleven minutes and answered as timed out. The bound is now armed when the run announces the budget it searches within (the `main` phase with `timeLimitSec`, counted from then), and a run that announces none — every fit above, and a search before it starts — has only the idle bound (twenty minutes without output). A search sized from the data now has a bound too, from the budget it announced.
+- **A `mloop` command stopped by a signal is a failure** (an out-of-memory killer, a `kill`, a container stopping). It ended with no exit code, which was read as 0: the tool answered success with whatever the command had printed before it was stopped — a cut JSON document from `list` or `predict`. The answer now says `mloop was stopped by SIGKILL before it finished`, with the output it did print.
+
 ## [0.19.0] - 2026-11-23
 
 ### Added

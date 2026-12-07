@@ -18,7 +18,9 @@ export class CliExecutionError extends Error {
     message: string,
     public readonly exitCode: number,
     public readonly stdout: string,
-    public readonly stderr: string
+    public readonly stderr: string,
+    /** What to do about it, said before the CLI's own output — an older CLI than this server's tools need, for one. */
+    public readonly hint?: string
   ) {
     super(message);
     this.name = 'CliExecutionError';
@@ -65,7 +67,9 @@ export function formatError(error: unknown): string {
       }
     }
 
-    const parts = [`CLI Error (exit code ${error.exitCode})`];
+    // No exit code (-1): mloop did not start, or a signal stopped it — the message says which.
+    const parts = [error.exitCode < 0 ? error.message : `CLI Error (exit code ${error.exitCode})`];
+    if (error.hint) parts.push(`\n${error.hint}`);
 
     if (error.stderr) {
       parts.push(`\nStderr: ${stripAnsi(error.stderr)}`);

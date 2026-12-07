@@ -27,6 +27,7 @@ export const trainSchema = z.object({
   weight: z.string().optional().describe('Column that weights the rows (e.g. 1/π for sampled labels); never a feature'),
   additionalDataFiles: z.array(z.string()).optional().describe(
     'Files merged after dataFile (e.g. a retraining set from mloop_sample create); a file without the weight column counts its rows 1'),
+  allowUnreadText: z.boolean().optional().describe('Train a text task on text its pretrained model cannot read (more than half of a column in letters outside Latin-1, such as Korean); without it such a run is refused before it starts, and the refusal names the multilingual encoder route, which is usually the better choice'),
   portable: z.boolean().optional().describe('Train only with steps ONNX can express, so mloop_export_onnx can export the model'),
   ensemble: z.boolean().optional().describe('Answer with a weighted blend of the search\'s best trials when it scores better out of fold (binary classification and regression; another task refuses it). A blend is one model file several times larger and a single-row request to a served model takes several times as long; mloop_export_onnx refuses it and it cannot be combined with `portable`'),
   groupColumn: z.string().optional().describe('Ranking: the column that groups rows into query contexts'),
@@ -71,6 +72,7 @@ export async function train(params: TrainParams, ctx?: ServerContext): Promise<{
     if (options.dropMissingLabels) cliParams['drop-missing-labels'] = true;
     if (options.weight) cliParams['weight'] = options.weight;
     if (options.portable) cliParams['portable'] = true;
+    if (options.allowUnreadText) cliParams['allow-unread-text'] = true;
     if (options.ensemble) cliParams['ensemble'] = true;
     if (options.groupColumn) cliParams['group-column'] = options.groupColumn;
     if (options.userColumn) cliParams['user-column'] = options.userColumn;

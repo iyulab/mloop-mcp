@@ -13,7 +13,8 @@
 export const CONSUMED = {
   /** Every line of the stream: the field that says what kind of event it is. */
   train: ['event'],
-  'train#phase': ['phase'],
+  /** `timeLimitSec` is on the phase that starts a budgeted search (`main`); a fit that uses no budget never sends it. */
+  'train#phase': ['phase', 'timeLimitSec'],
   'train#trial': ['metric', 'trainer', 'value'],
   'train#warning': ['message'],
   'train#error': ['message'],

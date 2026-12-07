@@ -32,7 +32,7 @@ if (args[0] === 'train' && args.includes('datasets/missing.csv')) {
   event('error', { message: 'no such file' });
   process.exit(1);
 } else if (args[0] === 'train') {
-  event('phase', { phase: 'search' });
+  event('phase', { phase: 'main', timeLimitSec: 10 });
   event('trial', { metric: 'auc', trainer: 'FastTree', value: 0.9 });
   event('result', { experimentId: 'exp-001' });
   event('promotion', { promoted: true });

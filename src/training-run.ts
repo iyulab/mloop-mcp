@@ -34,11 +34,14 @@ export interface TrainingOutcome {
 const PROGRESS_INTERVAL_MS = 1_000;
 
 /**
- * The wall-clock bound of a run with a time budget: the budget plus room for loading, evaluation and saving. A run
- * without one sizes its own budget from the data, so it has no wall-clock bound — only the idle one.
+ * The wall-clock bound of a search that announced its time budget, counted from that announcement: the budget plus room
+ * for evaluation and saving. It is armed only when the run says it searches within a budget (`phase: main` with
+ * `timeLimitSec`): a deep-learning fit trains its epochs, a forecast or a recommendation fits once, and none of them is
+ * shortened by `time` — bounding them by it stopped a healthy fit (a 10-epoch text model given `time: 60` was killed
+ * at 11 minutes). Before the announcement, and for a run that never makes one, only the idle bound applies.
  */
-export function trainingTimeout(timeSeconds: number | undefined): number | null {
-  return timeSeconds === undefined ? null : timeSeconds * 1000 + Math.max(600_000, timeSeconds * 500);
+export function trainingTimeout(timeLimitSeconds: number): number {
+  return timeLimitSeconds * 1000 + Math.max(600_000, timeLimitSeconds * 500);
 }
 
 /**
@@ -79,13 +82,18 @@ export async function runTraining(
     }).catch(() => undefined);
   };
 
+  let armDeadline: ((ms: number) => void) | undefined;
+
   const onLine = (line: string) => {
     const event = parse(line);
     if (!event) return;
     switch (read(event, 'train', 'event')) {
-      case 'phase':
+      case 'phase': {
         progress(`phase ${String(read(event, 'train#phase', 'phase'))}`, true);
+        const budget = read(event, 'train#phase', 'timeLimitSec');
+        if (typeof budget === 'number' && budget > 0) armDeadline?.(trainingTimeout(budget));
         break;
+      }
       case 'trial': {
         trials++;
         // Which score is best is the CLI's judgment (a metric's direction); the line reports this trial's.
@@ -115,8 +123,8 @@ export async function runTraining(
   try {
     await executeMloop([...args, '--json'], {
       cwd,
-      timeout: trainingTimeout(timeSeconds),
       onStdoutLine: onLine,
+      onDeadline: (arm) => { armDeadline = arm; },
     });
   } catch (error) {
     // The run says why it failed as error events; the console text on stderr repeats them for a person.

@@ -2,10 +2,11 @@
  * CLI subprocess executor for mloop commands
  */
 
-import { spawn, type ChildProcess } from 'child_process';
+import { execFile, spawn, type ChildProcess } from 'child_process';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { openSync, closeSync } from 'node:fs';
 import { CancelledError, CliExecutionError, TimeoutError } from './utils/errors.js';
+import { checkedCliVersion } from './package-info.js';
 
 export interface ExecuteOptions {
   /** Working directory for command execution */
@@ -24,6 +25,11 @@ export interface ExecuteOptions {
   signal?: AbortSignal;
   /** Called with each complete line the command writes to stdout, as it arrives. */
   onStdoutLine?: (line: string) => void;
+  /**
+   * Receives, as the command starts, a function that sets its wall-clock bound from now on (replacing {@link timeout}) —
+   * for a bound the command's own output announces, such as the time budget `mloop train --json` says it searches within.
+   */
+  onDeadline?: (arm: (ms: number) => void) => void;
   /** Environment variables to pass */
   env?: Record<string, string>;
 }
@@ -67,7 +73,7 @@ export async function executeMloop(
   args: string[],
   options: ExecuteOptions = {}
 ): Promise<ExecuteResult> {
-  const { cwd, timeout = null, idleTimeout = DEFAULT_IDLE_TIMEOUT, onStdoutLine, env } = options;
+  const { cwd, timeout = null, idleTimeout = DEFAULT_IDLE_TIMEOUT, onStdoutLine, onDeadline, env } = options;
   const signal = options.signal ?? requestSignal.getStore();
 
   if (signal?.aborted) throw new CancelledError();
@@ -88,9 +94,13 @@ export async function executeMloop(
       reject(error);
     };
 
-    const timeoutId = timeout == null
-      ? undefined
-      : setTimeout(() => stop(new TimeoutError(`Command timed out after ${timeout}ms`, timeout)), timeout);
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const arm = (ms: number) => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => stop(new TimeoutError(`Command timed out after ${ms}ms`, ms)), ms);
+    };
+    if (timeout != null) arm(timeout);
+    onDeadline?.((ms) => { if (!killed) arm(ms); });
     let idleId: ReturnType<typeof setTimeout> | undefined;
     const touch = () => {
       if (idleTimeout === undefined) return;
@@ -133,27 +143,82 @@ export async function executeMloop(
       ));
     });
 
-    proc.on('close', (code: number | null) => {
+    proc.on('close', (code: number | null, signal: NodeJS.Signals | null) => {
       clearTimers();
 
       if (killed) return; // Already rejected: timed out, idle or cancelled
       if (onStdoutLine && pending) onStdoutLine(pending.replace(/\r$/, ''));
 
-      const exitCode = code ?? 0;
-      const result: ExecuteResult = { stdout, stderr, exitCode };
-
-      if (exitCode !== 0) {
+      // A process ended by a signal has no exit code: something outside stopped it (an out-of-memory killer, a `kill`,
+      // a container stopping) and what it printed is cut short. It is a failure, never an exit code of 0.
+      if (code === null) {
         reject(new CliExecutionError(
-          `mloop exited with code ${exitCode}`,
-          exitCode,
+          `mloop was stopped by ${signal ?? 'a signal'} before it finished`,
+          -1,
           stdout,
           stderr
         ));
+        return;
+      }
+
+      const exitCode = code;
+      const result: ExecuteResult = { stdout, stderr, exitCode };
+
+      if (exitCode !== 0) {
+        void olderCliHint(stderr).then(hint => reject(new CliExecutionError(
+          `mloop exited with code ${exitCode}`,
+          exitCode,
+          stdout,
+          stderr,
+          hint
+        )));
       } else {
         resolve(result);
       }
     });
   });
+}
+
+/** The parse error System.CommandLine gives for an option or a command the CLI does not have. */
+const UNKNOWN_OPTION = /Unrecognized command or argument/;
+
+const installedVersions = new Map<string, Promise<string | null>>();
+
+/** The installed CLI's version (`mloop --version`), read once per CLI path; null when it cannot be read. */
+function installedCliVersion(): Promise<string | null> {
+  const path = getMloopPath();
+  let version = installedVersions.get(path);
+  if (version === undefined) {
+    version = new Promise(resolve => {
+      execFile(path, ['--version'], { timeout: 30_000, windowsHide: true }, (error, out) =>
+        resolve(error ? null : /\d+\.\d+\.\d+/.exec(out)?.[0] ?? null));
+    });
+    installedVersions.set(path, version);
+  }
+  return version;
+}
+
+/**
+ * When a command failed on an option it does not know and the installed CLI is older than the one this server's tools are
+ * checked against, what to do — the parse error alone sent callers to rewrite their arguments.
+ */
+async function olderCliHint(stderr: string): Promise<string | undefined> {
+  if (!UNKNOWN_OPTION.test(stderr)) return undefined;
+  const installed = await installedCliVersion();
+  if (installed === null || compareVersions(installed, checkedCliVersion) >= 0) return undefined;
+  return `The installed mloop is ${installed}; this server's tools are checked against ${checkedCliVersion} and pass options an older CLI ` +
+    `does not have. Update it: dotnet tool update -g mloop`;
+}
+
+/** Orders two `major.minor.patch` versions. */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return Math.sign(d);
+  }
+  return 0;
 }
 
 /**
