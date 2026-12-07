@@ -9,7 +9,7 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
 ### Breaking for readers
 
 - **An argument a tool does not have is refused.** It was dropped in silence, so a misspelt `time` or `noPromote` ran another command than the one asked for. Send the names `tools/list` gives.
-- **Every error of a tool is now JSON**: a failed `mloop_train` or `mloop_serve`, a call refused before a command runs, and a command that was stopped, timed out, was cancelled or did not start. Read `error`, `hint` and `output` where the text was the message alone or `… Stderr: … Stdout: …`. `isError` is as before.
+- **Every error of a tool is now JSON**: a failed `mloop_train` or `mloop_serve`, a call refused before a command runs (a missing, unknown or wrong argument too), and a command that was stopped, timed out, was cancelled or did not start. Read `error`, `hint` and `output` where the text was the message alone or `… Stderr: … Stdout: …`. `isError` is as before.
 - **`error` of a failed `mloop_auto_train` or `mloop_quick_start` is the message**, with `hint` and `output` beside it; it was a JSON document written as text. Read it as it is, without parsing it again.
 - **`mloop_project_overview` fails when `status` or `list` fails** (`isError`, with the reason). It answered `success: true` with the error inside `status` and `experiments`. Check `isError`.
 

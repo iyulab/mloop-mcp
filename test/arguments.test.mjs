@@ -29,7 +29,14 @@ test('an argument the tool does not have is refused by name, and mloop does not 
   try {
     const answer = await client.callTool({ name: 'mloop_train', arguments: { projectPath: dir, noPromot: true } });
     assert.ok(answer.isError);
-    assert.match(answer.content[0].text, /noPromot/);
+    const { error, hint } = JSON.parse(answer.content[0].text);
+    assert.match(error, /it has no argument 'noPromot'/);
+    assert.match(hint, /noPromote/);
+    for (const [args, says] of [[{ noPromote: true }, /it needs 'projectPath'/], [{ projectPath: dir, time: 'abc' }, /'time': /], [undefined, /it needs 'projectPath'/]]) {
+      const wrong = await client.callTool({ name: 'mloop_train', arguments: args });
+      assert.ok(wrong.isError);
+      assert.match(JSON.parse(wrong.content[0].text).error, says);
+    }
     assert.equal(existsSync(record), false);
     for (const tool of (await client.listTools()).tools) assert.equal(tool.inputSchema.additionalProperties, false, tool.name);
   } finally {

@@ -42,6 +42,7 @@ import {
   updateCheckTool, updateCheckSchema,
 } from './tools/index.js';
 import { packageVersion } from './package-info.js';
+import { checkArguments, published } from './arguments.js';
 import { withRequestSignal } from './executor.js';
 import { hintsFor } from './tool-hints.js';
 
@@ -105,12 +106,17 @@ export function createServer(): McpServer {
   });
 
   for (const [tool, schema] of tools) {
+    const strict = schema.strict();
     server.registerTool(
       tool.name,
       // Strict: an argument the tool does not have is refused by name. Dropped in silence, a misspelt `time` or `noPromote` ran another
       // command than the one the caller asked for.
-      { description: tool.description, inputSchema: schema.strict(), annotations: hintsFor(tool.name) },
-      async (params, ctx) => withRequestSignal(ctx.mcpReq.signal, () => tool.handler(params, ctx))
+      { description: tool.description, inputSchema: published(strict), annotations: hintsFor(tool.name) },
+      async (params, ctx) => {
+        const checked = checkArguments(tool.name, strict, params);
+        if ('refused' in checked) return { content: [{ type: 'text' as const, text: checked.refused }], isError: true };
+        return withRequestSignal(ctx.mcpReq.signal, () => tool.handler(checked.args, ctx));
+      }
     );
   }
 
