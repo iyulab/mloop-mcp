@@ -6,6 +6,8 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-07
+
 ### Added
 
 - **`mloop_train` takes `allowUnreadText`** (`mloop train --allow-unread-text`, MLoop 0.55.0), which trains a text task on text its pretrained model cannot read. MLoop 0.55.0 refuses such a run before it starts.
