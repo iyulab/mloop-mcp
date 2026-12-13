@@ -6,6 +6,8 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-14
+
 ### Breaking for readers
 
 - **An argument a tool does not have is refused.** It was dropped in silence, so a misspelt `time` or `noPromote` ran another command than the one asked for. Send the names `tools/list` gives.
