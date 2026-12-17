@@ -6,6 +6,12 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
 
 ## [Unreleased]
 
+### Added
+
+- **`mloop_train` and `mloop_predict` take `inputContract`** (`--input-contract`, MLoop 0.57.1): your name for how the rows were prepared. A prediction that names another one than the model was trained under is refused; when only one side names it, the answer carries a warning and `inputContractUnchecked`.
+- **`mloop_train` says that `encoder` also trains an image classifier** (MLoop 0.57.1) — a linear head on the encoder's vectors, without the TensorFlow runtime — and `mloop_export_onnx` what the export of such a model holds.
+- **The tools are checked against MLoop 0.57.1.**
+
 ## [0.21.0] - 2026-12-14
 
 ### Breaking for readers

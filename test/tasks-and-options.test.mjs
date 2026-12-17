@@ -57,7 +57,7 @@ test('mloop_train passes the image-anomaly, ranking and sampling options as CLI 
     await client.callTool({
       name: 'mloop_train',
       arguments: {
-        projectPath: dir, dataFile: 'pictures', task: 'image-anomaly', encoder: 'dinov2-small', bankSize: 5000,
+        projectPath: dir, dataFile: 'pictures', task: 'image-anomaly', encoder: 'dinov2-small', bankSize: 5000, inputContract: 'norm-v2',
         groupColumn: 'query', maxRows: 1000, samplingStrategy: 'stratified', seed: 7, records: 'data.items', maxTrials: 12,
       },
     });
@@ -67,6 +67,7 @@ test('mloop_train passes the image-anomaly, ranking and sampling options as CLI 
     assert.equal(value('--task'), 'image-anomaly');
     assert.equal(value('--encoder'), 'dinov2-small');
     assert.equal(value('--bank-size'), '5000');
+    assert.equal(value('--input-contract'), 'norm-v2');
     assert.equal(value('--group-column'), 'query');
     assert.equal(value('--max-rows'), '1000');
     assert.equal(value('--sampling-strategy'), 'stratified');
@@ -215,5 +216,14 @@ test('mloop_analyze still passes the label and model name to the aspects that us
     assert.equal(args[args.indexOf('--label') + 1], 'y');
     assert.equal(args[args.indexOf('--name') + 1], 'm');
     assert.ok(!args.includes('--column'));
+  });
+});
+
+test('mloop_predict names how its rows were prepared', async () => {
+  await withClient(async client => {
+    await client.callTool({ name: 'mloop_predict', arguments: { projectPath: dir, dataFile: 'p.csv', inputContract: 'norm-v2' } });
+    const args = argv();
+    assert.equal(args[0], 'predict');
+    assert.equal(args[args.indexOf('--input-contract') + 1], 'norm-v2');
   });
 });

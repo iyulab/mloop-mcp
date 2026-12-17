@@ -34,7 +34,8 @@ export const trainSchema = z.object({
   groupColumn: z.string().optional().describe('Ranking: the column that groups rows into query contexts'),
   userColumn: z.string().optional().describe('Recommendation: the column of who rated (overrides user_column in mloop.yaml)'),
   itemColumn: z.string().optional().describe('Recommendation: the column of what was rated (overrides item_column in mloop.yaml)'),
-  encoder: z.string().optional().describe('image-anomaly: the installed image encoder the pictures are embedded with (default: the only one installed — see mloop_encoder)'),
+  encoder: z.string().optional().describe('The installed image encoder the pictures are read with (see mloop_encoder). image-anomaly: default the only one installed. image-classification: a linear head is trained on its vectors instead of a TensorFlow network — it needs no TensorFlow runtime, and mloop_export_onnx can export it. Another task refuses it'),
+  inputContract: z.string().optional().describe('Your name for how the rows were prepared before they reach mloop (e.g. the version of a normalization). It is kept with the experiment, and mloop_predict with another name is refused; mloop compares the names and reads nothing in them'),
   bankSize: z.number().int().positive().optional().describe('image-anomaly: the most patches the bank holds; a limit keeps a coreset of the patches (default: every patch)'),
   maxRows: z.number().int().positive().optional().describe('Most training rows; more are sampled'),
   samplingStrategy: z.enum(['random', 'stratified']).optional().describe('How rows are sampled when maxRows applies (default: by task)'),
@@ -79,6 +80,7 @@ export async function train(params: TrainParams, ctx?: ServerContext): Promise<{
     if (options.userColumn) cliParams['user-column'] = options.userColumn;
     if (options.itemColumn) cliParams['item-column'] = options.itemColumn;
     if (options.encoder) cliParams['encoder'] = options.encoder;
+    if (options.inputContract) cliParams['input-contract'] = options.inputContract;
     if (options.bankSize) cliParams['bank-size'] = options.bankSize;
     if (options.maxRows) cliParams['max-rows'] = options.maxRows;
     if (options.samplingStrategy) cliParams['sampling-strategy'] = options.samplingStrategy;
