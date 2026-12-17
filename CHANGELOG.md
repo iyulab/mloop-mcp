@@ -6,6 +6,8 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-17
+
 ### Added
 
 - **`mloop_train` and `mloop_predict` take `inputContract`** (`--input-contract`, MLoop 0.57.1): your name for how the rows were prepared. A prediction that names another one than the model was trained under is refused; when only one side names it, the answer carries a warning and `inputContractUnchecked`.
