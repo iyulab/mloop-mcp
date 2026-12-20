@@ -6,6 +6,10 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
 
 ## [Unreleased]
 
+### Added
+
+- `mloop_train` takes `splitGroup`, passed as `mloop train --split-group`: the column that names what a row belongs to (a lot, a patient, a machine), whose rows are trained on together or tested on together. Needs an `mloop` that has the option.
+
 ## [0.22.0] - 2026-12-17
 
 ### Added

@@ -26,6 +26,7 @@ export const trainSchema = z.object({
   noPromote: z.boolean().optional().describe('Skip automatic promotion to production'),
   dropMissingLabels: z.boolean().optional().describe('Drop rows with missing label values before training'),
   weight: z.string().optional().describe('Column that weights the rows (e.g. 1/π for sampled labels); never a feature'),
+  splitGroup: z.string().optional().describe('Column that names what a row belongs to when several rows share one outcome (a lot, a patient, a machine): its rows are trained on together or tested on together, so the score is that of ones the model has not seen. Never a feature. Binary and multiclass classification, regression. Name it whenever the model will answer for new lots, patients or machines'),
   additionalDataFiles: z.array(z.string()).optional().describe(
     'Files merged after dataFile (e.g. a retraining set from mloop_sample create); a file without the weight column counts its rows 1'),
   allowUnreadText: z.boolean().optional().describe('Train a text task on text its pretrained model cannot read (more than half of a column in letters outside Latin-1, such as Korean); without it such a run is refused before it starts, and the refusal names the multilingual encoder route, which is usually the better choice'),
@@ -73,6 +74,7 @@ export async function train(params: TrainParams, ctx?: ServerContext): Promise<{
     if (options.noPromote) cliParams['no-promote'] = true;
     if (options.dropMissingLabels) cliParams['drop-missing-labels'] = true;
     if (options.weight) cliParams['weight'] = options.weight;
+    if (options.splitGroup) cliParams['split-group'] = options.splitGroup;
     if (options.portable) cliParams['portable'] = true;
     if (options.allowUnreadText) cliParams['allow-unread-text'] = true;
     if (options.ensemble) cliParams['ensemble'] = true;

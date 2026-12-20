@@ -94,6 +94,14 @@ test('mloop_train passes the recommendation columns as --user-column and --item-
   });
 });
 
+test('mloop_train passes splitGroup as --split-group', async () => {
+  await withClient(async client => {
+    await client.callTool({ name: 'mloop_train', arguments: { projectPath: dir, dataFile: 'pieces.csv', label: 'result', splitGroup: 'lot' } });
+    const args = argv();
+    assert.equal(args[args.indexOf('--split-group') + 1], 'lot');
+  });
+});
+
 test('mloop_promote and mloop_rollback pass by as --by, and leave it out when it is not given', async () => {
   await withClient(async client => {
     await client.callTool({ name: 'mloop_promote', arguments: { projectPath: dir, experimentId: 'exp-002', by: 'reviewer@example' } });
