@@ -15,6 +15,7 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
   the real CLI (`npm run check:answers`): values of single rows, names and statistics, or nothing.
 - `mloop_train` takes `splitGroup`, passed as `mloop train --split-group`: the column that names what a row belongs to (a lot, a patient, a machine), whose rows are trained on together or tested on together. Needs an `mloop` that has the option.
 - `mloop_train` takes `presentRule`, passed as `mloop train --present-rule`: the limit or formula the answer is decided by today, scored beside the model on the held-out rows. Needs an `mloop` that has the option.
+- `mloop_prep_plan` takes what a step needs besides its columns: `operator`, `value`, `values`, `to`, `format`, `expression`, `map`, `window`, `timeColumn`, `count`, `file`, `on`, `aggregates`. A filter on a date can now be declared without editing `mloop.yaml`. Needs an `mloop` that has the options.
 
 ## [0.22.0] - 2026-12-17
 

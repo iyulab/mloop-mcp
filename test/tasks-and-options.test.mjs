@@ -110,6 +110,19 @@ test('mloop_train passes presentRule as one --present-rule argument', async () =
   });
 });
 
+test('mloop_prep_plan passes the options of a step as CLI flags', async () => {
+  await withClient(async client => {
+    await client.callTool({ name: 'mloop_prep_plan', arguments: { projectPath: dir, set: 'filter-rows', columns: 'work_day', operator: 'gte', value: '2026-08-01' } });
+    let args = argv();
+    assert.deepEqual(args.slice(0, 2), ['prep', 'plan']);
+    assert.equal(args[args.indexOf('--operator') + 1], 'gte');
+    assert.equal(args[args.indexOf('--value') + 1], '2026-08-01');
+    await client.callTool({ name: 'mloop_prep_plan', arguments: { projectPath: dir, set: 'resample:mean', columns: 'v', timeColumn: 't', window: '1H' } });
+    args = argv();
+    assert.equal(args[args.indexOf('--time-column') + 1], 't');
+  });
+});
+
 test('mloop_promote and mloop_rollback pass by as --by, and leave it out when it is not given', async () => {
   await withClient(async client => {
     await client.callTool({ name: 'mloop_promote', arguments: { projectPath: dir, experimentId: 'exp-002', by: 'reviewer@example' } });
