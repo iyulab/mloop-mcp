@@ -71,3 +71,6 @@ jobs:
 
       - name: Fields the code reads
         run: node scripts/check-cli-output.mjs "$RUNNER_TEMP/mloop/mloop"
+
+      - name: What of the data the answers carry
+        run: node scripts/check-data-in-answers.mjs "$RUNNER_TEMP/mloop/mloop"

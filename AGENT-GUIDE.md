@@ -39,6 +39,10 @@
 
 ## Recommended Workflows
 
+### The person knows the data but not machine learning
+Start from the prompt `expert_playbook` (or the resource `mloop://playbook`), not from the one-call workflow below: a score from one call says nothing
+about columns that are only known afterwards, rows that belong together, or a rule that is already as good.
+
 ### New Project (1 call)
 Use `mloop_quick_start` — handles init, train, and promote automatically.
 

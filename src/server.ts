@@ -3,7 +3,7 @@
  */
 
 import { McpServer, type ServerContext } from '@modelcontextprotocol/server';
-import type { z } from 'zod';
+import { z } from 'zod';
 import {
   trainTool, trainSchema,
   predictTool, predictSchema,
@@ -45,6 +45,8 @@ import { packageVersion } from './package-info.js';
 import { checkArguments, published } from './arguments.js';
 import { withRequestSignal } from './executor.js';
 import { hintsFor } from './tool-hints.js';
+import { PLAYBOOK, playbookPrompt } from './playbook.js';
+import { dataInAnswers } from './data-in-answers.js';
 
 type ToolResult = { content: Array<{ type: 'text'; text: string }>; isError?: boolean };
 
@@ -119,6 +121,23 @@ export function createServer(): McpServer {
       }
     );
   }
+
+  server.registerPrompt(
+    'expert_playbook',
+    {
+      title: 'Work as the expert',
+      description: 'For a person who knows their data but not machine learning: what to ask them, how to test, and when to say that no model should be used.',
+      argsSchema: z.object({ request: z.string().optional().describe('What the person wants decided or predicted, in their words') }),
+    },
+    ({ request }) => ({ messages: [{ role: 'user' as const, content: { type: 'text' as const, text: playbookPrompt(request) } }] }),
+  );
+  const texts = [
+    ['playbook', 'The working method of the expert_playbook prompt', PLAYBOOK],
+    ['data-in-answers', "What of the user's data each tool's answer carries", dataInAnswers()],
+  ] as const;
+  for (const [name, description, text] of texts)
+    server.registerResource(name, `mloop://${name}`, { description, mimeType: 'text/markdown' },
+      uri => ({ contents: [{ uri: uri.href, mimeType: 'text/markdown', text }] }));
 
   return server;
 }

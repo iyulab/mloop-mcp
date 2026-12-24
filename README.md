@@ -121,6 +121,30 @@ prediction-log and feedback day-files older than the project's `retention.days`,
 `mloop promote --no-backup` (skips the backup `mloop_rollback` restores from). Run them from a shell, or set `retention:` in
 `mloop.yaml`.
 
+## Working for someone who does not know machine learning
+
+The prompt `expert_playbook` (argument `request`, optional) gives an agent a working method: settle the decision and what a mistake costs before
+opening the file, ask which columns are known at the time of the prediction, hold rows back the way future rows will be new, compare with how it is
+decided today, and say "do not use a model" when that is the answer. Pick it in a client that lists prompts; the text is also the resource
+`mloop://playbook`.
+
+What to expect of it: on 32 made-up tables with known traps, two open-weight models of about 30B parameters reached the right ending in 66 of 128 runs
+with it and in 48 of 128 without. In 46 of the 128 they still recommended a model that should not be used (55 without). It did not help where the
+process had changed during the records, or where a good rule was already in use. **A person has to confirm the answer.**
+
+### What an agent sees of your data
+
+A tool's answer is read by the model behind your client, which may run on somebody else's machine.
+
+| In the answer | Tools |
+|---|---|
+| Values of single rows | `mloop_logs`, `mloop_predict` (input values only with `output`: the first rows of the file it wrote), `mloop_detect`, `mloop_feedback`, `mloop_embed` (a vector of each text or picture) |
+| Column names, class and category names, counts, statistics, smallest and largest values | `mloop_info`, `mloop_analyze`, the training, evaluation and preparation tools, `mloop_list`, `mloop_compare`, `mloop_drift` and the like |
+| Nothing from the data | `mloop_init`, `mloop_status`, `mloop_promote`, `mloop_rollback`, `mloop_trigger`, `mloop_serve`, `mloop_token`, `mloop_encoder`, `mloop_runtime`, `mloop_docker`, `mloop_update_check` |
+
+An error may quote the name or the value it stopped at. The whole list is the resource `mloop://data-in-answers` (`src/data-in-answers.ts`), and
+`npm run check:answers` calls the tools on a table of marked values to check it.
+
 ## Tool Examples
 
 ### Train a model

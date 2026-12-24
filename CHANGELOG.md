@@ -8,6 +8,11 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
 
 ### Added
 
+- **The prompt `expert_playbook`**: a working method for an agent whose user knows the data but not machine learning — what to ask, how to hold rows
+  back, what to compare with, and when to say that no model should be used. Also the resource `mloop://playbook`. On 32 made-up tables it raised the
+  right endings from 48 to 66 of 128 runs; 46 of 128 still recommended a model that should not be used, so a person has to confirm the answer.
+- **What of your data each tool's answer carries** is written down (the resource `mloop://data-in-answers`, a table in the README) and checked against
+  the real CLI (`npm run check:answers`): values of single rows, names and statistics, or nothing.
 - `mloop_train` takes `splitGroup`, passed as `mloop train --split-group`: the column that names what a row belongs to (a lot, a patient, a machine), whose rows are trained on together or tested on together. Needs an `mloop` that has the option.
 
 ## [0.22.0] - 2026-12-17
