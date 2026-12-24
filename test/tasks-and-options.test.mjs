@@ -102,6 +102,14 @@ test('mloop_train passes splitGroup as --split-group', async () => {
   });
 });
 
+test('mloop_train passes presentRule as one --present-rule argument', async () => {
+  await withClient(async client => {
+    await client.callTool({ name: 'mloop_train', arguments: { projectPath: dir, dataFile: 'pieces.csv', label: 'result', presentRule: 'ng if a / b > 0.3 and c == M3' } });
+    const args = argv();
+    assert.equal(args[args.indexOf('--present-rule') + 1], 'ng if a / b > 0.3 and c == M3');
+  });
+});
+
 test('mloop_promote and mloop_rollback pass by as --by, and leave it out when it is not given', async () => {
   await withClient(async client => {
     await client.callTool({ name: 'mloop_promote', arguments: { projectPath: dir, experimentId: 'exp-002', by: 'reviewer@example' } });

@@ -27,6 +27,7 @@ export const trainSchema = z.object({
   dropMissingLabels: z.boolean().optional().describe('Drop rows with missing label values before training'),
   weight: z.string().optional().describe('Column that weights the rows (e.g. 1/π for sampled labels); never a feature'),
   splitGroup: z.string().optional().describe('Column that names what a row belongs to when several rows share one outcome (a lot, a patient, a machine): its rows are trained on together or tested on together, so the score is that of ones the model has not seen. Never a feature. Binary and multiclass classification, regression. Name it whenever the model will answer for new lots, patients or machines'),
+  presentRule: z.string().optional().describe('How the answer is decided today, as a rule: the answer it gives and when, in the column names of the file, e.g. "ng if pressure / temperature > 0.27" (comparisons may be joined by and / or; a regression: the expression that gives the number). It is scored on the held-out rows beside the model: presentRule in the result event has both error rates, their difference with a 95% interval and the verdict, and a model that is not clearly better is not promoted. Name it whenever people already decide by a limit or a formula. Binary classification and regression'),
   additionalDataFiles: z.array(z.string()).optional().describe(
     'Files merged after dataFile (e.g. a retraining set from mloop_sample create); a file without the weight column counts its rows 1'),
   allowUnreadText: z.boolean().optional().describe('Train a text task on text its pretrained model cannot read (more than half of a column in letters outside Latin-1, such as Korean); without it such a run is refused before it starts, and the refusal names the multilingual encoder route, which is usually the better choice'),
@@ -75,6 +76,7 @@ export async function train(params: TrainParams, ctx?: ServerContext): Promise<{
     if (options.dropMissingLabels) cliParams['drop-missing-labels'] = true;
     if (options.weight) cliParams['weight'] = options.weight;
     if (options.splitGroup) cliParams['split-group'] = options.splitGroup;
+    if (options.presentRule) cliParams['present-rule'] = options.presentRule;
     if (options.portable) cliParams['portable'] = true;
     if (options.allowUnreadText) cliParams['allow-unread-text'] = true;
     if (options.ensemble) cliParams['ensemble'] = true;
