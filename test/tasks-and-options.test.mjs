@@ -102,6 +102,24 @@ test('mloop_train passes splitGroup as --split-group', async () => {
   });
 });
 
+test('a feature selection for every model, columns shuffled together and codes for a missing value reach the CLI', async () => {
+  await withClient(async client => {
+    await client.callTool({ name: 'mloop_features_select', arguments: { projectPath: dir, drop: 'visits_*,@notes.txt', allModels: true } });
+    let args = argv();
+    assert.equal(args[args.indexOf('--drop') + 1], 'visits_*,@notes.txt');
+    assert.ok(args.includes('--all-models'));
+
+    await client.callTool({ name: 'mloop_explain', arguments: { projectPath: dir, groups: ['visits=visits_*', 'size=width,height'] } });
+    args = argv();
+    assert.deepEqual(args.filter((_, i) => args[i - 1] === '--group'), ['visits=visits_*', 'size=width,height']);
+
+    await client.callTool({ name: 'mloop_prep_plan', arguments: { projectPath: dir, set: 'replace-values', columns: 'grade', values: '98,99', to: '0' } });
+    args = argv();
+    assert.equal(args[args.indexOf('--values') + 1], '98,99');
+    assert.equal(args[args.indexOf('--to') + 1], '0');
+  });
+});
+
 test('mloop_promote and mloop_rollback pass by as --by, and leave it out when it is not given', async () => {
   await withClient(async client => {
     await client.callTool({ name: 'mloop_promote', arguments: { projectPath: dir, experimentId: 'exp-002', by: 'reviewer@example' } });

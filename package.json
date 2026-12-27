@@ -42,7 +42,7 @@
     "node": ">=22.0.0"
   },
   "mloop": {
-    "cli": "0.57.1"
+    "cli": "0.60.0"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",

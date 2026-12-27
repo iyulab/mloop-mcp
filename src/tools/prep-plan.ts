@@ -23,6 +23,8 @@ export const prepPlanSchema = z.object({
     .string()
     .optional()
     .describe('Comma-separated target columns for the --set/--remove step (e.g. "a,b")'),
+  values: z.string().optional().describe('replace-values: comma-separated cells to replace; a number stands for every spelling of it, 99 is also 99.0 (e.g. "98,99")'),
+  to: z.string().optional().describe('replace-values: what they become (default: a missing value)'),
   remove: z.string().optional().describe('Remove prep step(s) of this type'),
   modelName: z.string().optional().describe('Model name in mloop.yaml (default: "default")'),
   list: z.boolean().optional().describe('List the current prep steps'),
@@ -34,11 +36,13 @@ export async function prepPlan(
   params: PrepPlanParams
 ): Promise<{ content: Array<{ type: 'text'; text: string }>; isError?: boolean }> {
   try {
-    const { projectPath, set, columns, remove, modelName, list } = params;
+    const { projectPath, set, columns, values, to, remove, modelName, list } = params;
 
     const cliParams: Record<string, unknown> = {};
     if (set) cliParams['set'] = set;
     if (columns) cliParams['columns'] = columns;
+    if (values !== undefined) cliParams['values'] = values;
+    if (to !== undefined) cliParams['to'] = to;
     if (remove) cliParams['remove'] = remove;
     if (list) cliParams['list'] = true;
     if (modelName) cliParams['name'] = modelName;
@@ -65,6 +69,7 @@ export const prepPlanTool = {
   description:
     'Declare a preprocessing step in mloop.yaml (policy only — never changes data). ' +
     "Add/replace with set='type[:method]' (+ optional columns), remove with remove='type', " +
+    "make codes that stand for «unknown» missing with set='replace-values', columns and values, " +
     'or omit both to list the current plan. Returns a JSON envelope where each step reports its ' +
     'leakage category (preFeaturizer/csvStage/unsupportedLeakageWarn) and fold-safety. ' +
     'Statistical fit happens fold-internally at train time.',

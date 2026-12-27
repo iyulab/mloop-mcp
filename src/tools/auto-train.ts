@@ -14,6 +14,7 @@ export const autoTrainSchema = z.object({
   label: z.string().optional().describe('Label column (uses mloop.yaml default if omitted)'),
   modelName: z.string().optional().describe('Model name (default: "default")'),
   time: z.number().positive().optional().describe('Training time (omit for auto-time)'),
+  splitGroup: z.string().optional().describe('Column that names what a row belongs to when several rows share one outcome (a lot, a patient, a machine), as for mloop_train: its rows are trained on together or tested on together (default: split_group in mloop.yaml)'),
 });
 
 export type AutoTrainParams = z.infer<typeof autoTrainSchema>;
@@ -36,6 +37,7 @@ export async function autoTrain(params: AutoTrainParams, ctx?: ServerContext): P
     if (params.label) trainOpts['label'] = params.label;
     if (params.time) trainOpts['time'] = params.time;
     if (params.modelName) trainOpts['name'] = params.modelName;
+    if (params.splitGroup) trainOpts['split-group'] = params.splitGroup;
 
     const trainArgs = buildArgsWithPositional('train', trainPositional, trainOpts);
     const trainOutput = await runTraining(trainArgs, params.projectPath, params.time, ctx);

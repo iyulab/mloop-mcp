@@ -19,6 +19,8 @@ export const quickStartSchema = z.object({
     .describe('ML task type'),
   time: z.number().positive().optional()
     .describe('Training time in seconds (omit for auto-time)'),
+  splitGroup: z.string().optional()
+    .describe('Column that names what a row belongs to when several rows share one outcome (a lot, a patient, a machine), as for mloop_train: its rows are trained on together or tested on together. Name it whenever the model will answer for new ones; without it the score is that of ones the model has seen'),
 });
 
 export type QuickStartParams = z.infer<typeof quickStartSchema>;
@@ -36,6 +38,7 @@ export async function quickStart(params: QuickStartParams, ctx?: ServerContext):
     const trainParams: Record<string, unknown> = {};
     if (params.label) trainParams['label'] = params.label;
     if (params.time) trainParams['time'] = params.time;
+    if (params.splitGroup) trainParams['split-group'] = params.splitGroup;
     const trainArgs = buildArgsWithPositional('train', [params.dataFile], trainParams);
     const training = await runTraining(trainArgs, params.projectPath, params.time, ctx);
     steps.push('Model trained');

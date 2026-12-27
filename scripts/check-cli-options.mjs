@@ -214,6 +214,7 @@ const notExposed = [
   { command: 'preprocess', why: 'runs the project\'s own compiled scripts — code the person chose to run, not a data step' },
   { command: 'logs prune', why: 'deletes logs and feedback by age; `mloop serve` runs it daily, and a delete is the person\'s call' },
   { command: 'new hook', why: 'writes a script into the project to be compiled and run — authoring code, not operating the project' },
+  { command: 'retrain', why: 'the line a scheduler runs: a turn may promote or roll back production with nobody asking — the person sets it up; trigger, sample, train and promote are the tools for the same steps' },
 ];
 
 /**

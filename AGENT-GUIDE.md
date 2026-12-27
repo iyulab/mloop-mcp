@@ -4,16 +4,16 @@
 
 | Tool | Purpose | Key Params |
 |------|---------|------------|
-| `mloop_quick_start` | Zero to production in one call (any task; `label` only for the tasks that have one) | `projectPath, dataFile, label?, task` |
-| `mloop_auto_train` | Retrain with auto-time | `projectPath, dataFile?` |
+| `mloop_quick_start` | Zero to production in one call (any task; `label` only for the tasks that have one) | `projectPath, dataFile, label?, task, splitGroup?` |
+| `mloop_auto_train` | Retrain with auto-time | `projectPath, dataFile?, splitGroup?` |
 | `mloop_project_overview` | Full project status | `projectPath` |
 | `mloop_init` | Initialize project — any of the 16 tasks (`regression`, `binary-classification`, `multiclass-classification`, `anomaly-detection`, `clustering`, `ranking`, `forecasting`, `time-series-anomaly`, `image-classification`, `object-detection`, `image-anomaly`, `text-classification`, `sentence-similarity`, `ner`, `question-answering`, `recommendation`) | `projectPath, task` |
 | `mloop_info` | Profile dataset | `dataFile, projectPath?` |
 | `mloop_analyze` | One read-only EDA aspect as JSON | `aspect, dataFile, label?` |
 | `mloop_detect` | One-shot TS-anomaly detection + SPC bounds (no training) | `dataPath, column?, threshold?, sensitivity?` |
-| `mloop_prep_plan` | Declare a prep step in mloop.yaml (policy only) as JSON | `projectPath, set?/remove?, columns?` |
-| `mloop_features_select` | Declare feature include/exclude in mloop.yaml (policy only) as JSON | `projectPath, drop?/keep?/reset?` |
-| `mloop_train` | Train model; `additionalDataFiles` merges more files (a retraining set from `mloop_sample`), `weight` trains on its weight column; answers the run's `result` and `warnings` as JSON, reports per-trial progress to a progress token, and stops the run when the call is cancelled | `projectPath, dataFile?, label?, time?` |
+| `mloop_prep_plan` | Declare a prep step in mloop.yaml (policy only) as JSON | `projectPath, set?/remove?, columns?, values?, to?` |
+| `mloop_features_select` | Declare feature include/exclude in mloop.yaml (policy only) as JSON | `projectPath, drop?/keep?/reset?, allModels?` |
+| `mloop_train` | Train model; `additionalDataFiles` merges more files (a retraining set from `mloop_sample`), `weight` trains on its weight column; answers the run's `result` and `warnings` as JSON, reports per-trial progress to a progress token, and stops the run when the call is cancelled | `projectPath, dataFile?, label?, time?, splitGroup?` |
 | `mloop_predict` | Run predictions (production, or a candidate by `experimentId`) | `projectPath, dataFile?, experimentId?` |
 | `mloop_list` | List experiments | `projectPath` |
 | `mloop_promote` | Promote to production (ID or auto: latest/best); refused by the quality gate unless `force` | `projectPath, experimentId? \| latest? \| best?, force?` |
@@ -42,6 +42,17 @@
 ### The person knows the data but not machine learning
 Start from the prompt `expert_playbook` (or the resource `mloop://playbook`), not from the one-call workflow below: a score from one call says nothing
 about columns that are only known afterwards, rows that belong together, or a rule that is already as good.
+
+### Before training: is the score one for where the model will be used?
+Rows are held back at random unless you say otherwise. Ask first:
+1. **Will it answer for things it has never seen** - new lots, patients, machines, shops - and does the file have several rows of each? Pass their
+   column as `splitGroup`. Split row by row, the model is tested on things it has seen rows of, and the score does not hold on the next one.
+2. **What does an answer that learned nothing score** - always the commonest class, always the average? A score close to that is no model. The
+   quality gate refuses one at or below such a floor; it does not say that being a little above it is useful.
+3. **Will it answer about days to come?** A random split tests it on days between the ones it trained on, which is easier. No tool here splits by
+   time: train on a file that ends at some date, then `mloop_evaluate` on the rows after it, and report that score.
+
+When none of these is in question, the one call below is right.
 
 ### New Project (1 call)
 Use `mloop_quick_start` — handles init, train, and promote automatically.

@@ -13,7 +13,12 @@ Releases before 0.11.3 are described by their commits. 0.12.0 includes the 0.11.
   right endings from 48 to 66 of 128 runs; 46 of 128 still recommended a model that should not be used, so a person has to confirm the answer.
 - **What of your data each tool's answer carries** is written down (the resource `mloop://data-in-answers`, a table in the README) and checked against
   the real CLI (`npm run check:answers`): values of single rows, names and statistics, or nothing.
-- `mloop_train` takes `splitGroup`, passed as `mloop train --split-group`: the column that names what a row belongs to (a lot, a patient, a machine), whose rows are trained on together or tested on together. Needs an `mloop` that has the option.
+- `mloop_train` takes `splitGroup`, passed as `mloop train --split-group`: the column that names what a row belongs to (a lot, a patient, a machine), whose rows are trained on together or tested on together.
+- `mloop_quick_start` and `mloop_auto_train` take `splitGroup` too, and the agent guide has three questions to ask before training: things never seen, days to come, and what an answer that learned nothing scores.
+- `mloop_features_select` takes patterns and list files (`visits_*`, `@notes.txt`) and `allModels` (`--all-models`): one selection for every model without its own. The answer has it under `features`.
+- `mloop_explain` takes `groups` (`--group`): columns shuffled together, such as `["visits=visits_*"]`.
+- `mloop_prep_plan` takes `values` and `to` of the step `replace-values`, which makes codes that stand for "unknown" (`99` in a column of 1 to 4) missing.
+- **The tools are checked against MLoop 0.60.0**, which these options and `splitGroup` need.
 
 ## [0.22.0] - 2026-12-17
 
